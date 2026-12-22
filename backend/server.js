@@ -12,13 +12,16 @@ const app = express();
 // Middleware
 app.use(express.json());
 
+// Serve uploaded images
+app.use("/uploads", express.static("uploads"));
+
+// Student API Routes
+app.use("/api/students", studentRoutes);
+
 // Home Route
 app.get("/", (req, res) => {
   res.send("Student Management System API Running");
 });
-
-// Student API Routes
-app.use("/api/students", studentRoutes);
 
 // Start Server
 const startServer = async () => {

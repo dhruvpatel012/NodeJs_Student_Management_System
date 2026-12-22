@@ -44,6 +44,12 @@ const studentSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Student Profile Image Path
+    image: {
+      type: String,
+      default: "",
+    },
+
     // Student Status
     status: {
       type: Boolean,
