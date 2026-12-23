@@ -99,8 +99,6 @@ npm run server
 
 This runs `nodemon server.js`.
 
-> **Note:** `backend/package.json` currently defines `"server"` (`nodemon server.js`) and `"test"` (a placeholder that exits with an error because no tests are configured). There is no `"start"` script defined.
-
 Once started, the server listens on `http://localhost:5000` (or the configured `PORT`).
 
 ---
