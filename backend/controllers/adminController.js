@@ -3,12 +3,21 @@ const Admin = require("../models/Admin");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// ADMIN REGISTRATION
+// POST /api/admin/register (public, first admin only)
 const registerAdmin = async (req, res) => {
   try {
+    // close registration once an admin already exists
+    const existingAnyAdmin = await Admin.exists({});
+
+    if (existingAnyAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Admin registration is closed",
+      });
+    }
+
     const { name, email, password } = req.body;
 
-    // Check required fields
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -16,7 +25,7 @@ const registerAdmin = async (req, res) => {
       });
     }
 
-    // Basic password length validation
+    // check raw password length before hashing
     if (password.length < 6) {
       return res.status(400).json({
         success: false,
@@ -24,7 +33,6 @@ const registerAdmin = async (req, res) => {
       });
     }
 
-    // Check if admin already exists
     const existingAdmin = await Admin.findOne({ email });
 
     if (existingAdmin) {
@@ -34,10 +42,8 @@ const registerAdmin = async (req, res) => {
       });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create Admin
     const admin = await Admin.create({
       name,
       email,
@@ -56,7 +62,7 @@ const registerAdmin = async (req, res) => {
       },
     });
   } catch (error) {
-    // Handle duplicate email index error
+    // catch race-condition duplicate email errors
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -71,13 +77,11 @@ const registerAdmin = async (req, res) => {
   }
 };
 
-// LOGIN FUNCTION
-
+// POST /api/admin/login (public)
 const loginAdmin = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check required fields
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -85,10 +89,10 @@ const loginAdmin = async (req, res) => {
       });
     }
 
-    // Find admin and include hidden password field
+    // explicitly load password since select is false
     const admin = await Admin.findOne({ email }).select("+password");
 
-    // Check admin exists
+    // same message for both, so emails can't be guessed
     if (!admin) {
       return res.status(401).json({
         success: false,
@@ -96,7 +100,6 @@ const loginAdmin = async (req, res) => {
       });
     }
 
-    // Compare entered password with hashed password
     const isPasswordMatch = await bcrypt.compare(password, admin.password);
 
     if (!isPasswordMatch) {
@@ -106,7 +109,6 @@ const loginAdmin = async (req, res) => {
       });
     }
 
-    // Generate JWT Token
     const token = jwt.sign(
       {
         id: admin._id,
@@ -120,7 +122,6 @@ const loginAdmin = async (req, res) => {
       },
     );
 
-    // Send response
     res.status(200).json({
       success: true,
       message: "Login successful",

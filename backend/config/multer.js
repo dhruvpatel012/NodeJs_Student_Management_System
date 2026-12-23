@@ -1,15 +1,13 @@
 const multer = require("multer");
 const path = require("path");
 
-// Storage Configuration
 const storage = multer.diskStorage({
-  // Where to store uploaded files
   destination: (req, file, cb) => {
     cb(null, "uploads/");
   },
 
-  // File name configuration
   filename: (req, file, cb) => {
+    // unique name avoids overwriting existing files
     const uniqueName =
       Date.now() +
       "-" +
@@ -20,27 +18,29 @@ const storage = multer.diskStorage({
   },
 });
 
-// File Type Validation
 const fileFilter = (req, file, cb) => {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
+  // allow only common image MIME types
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error("Only JPG, PNG and WEBP images are allowed"), false);
+    // mark error as 400 so error middleware returns Bad Request JSON
+    const error = new Error("Only JPG, PNG and WEBP images are allowed");
+    error.statusCode = 400;
+    cb(error, false);
   }
 };
 
-// Multer Configuration
 const upload = multer({
   storage: storage,
 
   fileFilter: fileFilter,
 
+  // cap uploads at 2 MB
   limits: {
     fileSize: 2 * 1024 * 1024,
   },
 });
 
-// Export
 module.exports = upload;

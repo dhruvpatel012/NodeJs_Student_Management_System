@@ -1,16 +1,27 @@
+const fs = require("fs");
+const path = require("path");
 const Student = require("../models/Student");
 const mongoose = require("mongoose");
 
-// 1. CREATE STUDENT
+// fields allowed when updating a student
+const ALLOWED_UPDATE_FIELDS = [
+  "name",
+  "email",
+  "mobile",
+  "course",
+  "fees",
+  "address",
+  "status",
+];
 
+// POST /api/students (protected)
 const createStudent = async (req, res) => {
   try {
     const { name, email, mobile, course, fees, address } = req.body;
 
-    // Get uploaded image path
+    // forward slashes match /uploads static URL
     const imagePath = req.file ? `uploads/${req.file.filename}` : "";
 
-    // Create student in MongoDB
     const student = await Student.create({
       name,
       email,
@@ -18,7 +29,6 @@ const createStudent = async (req, res) => {
       course,
       fees,
       address,
-      // Save image path in MongoDB
       image: imagePath,
     });
 
@@ -28,10 +38,8 @@ const createStudent = async (req, res) => {
       data: student,
     });
   } catch (error) {
-    // If database insertion fails, remove uploaded image to avoid unused files.
+    // DB insert failed, remove the uploaded image
     if (req.file) {
-      const fs = require("fs");
-
       fs.unlink(req.file.path, (err) => {
         if (err) {
           console.error("File cleanup failed:", err.message);
@@ -46,8 +54,7 @@ const createStudent = async (req, res) => {
   }
 };
 
-// 2. GET ALL STUDENTS
-
+// GET /api/students (protected)
 const getAllStudents = async (req, res) => {
   try {
     const students = await Student.find();
@@ -65,13 +72,12 @@ const getAllStudents = async (req, res) => {
   }
 };
 
-// 3. GET SINGLE STUDENT
-
+// GET /api/students/:id (protected)
 const getSingleStudent = async (req, res) => {
   try {
     const id = req.params.id;
 
-    // Validate MongoDB ObjectId
+    // return 400 early instead of Mongoose CastError
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
@@ -100,12 +106,12 @@ const getSingleStudent = async (req, res) => {
   }
 };
 
-// 4. UPDATE STUDENT
-
+// PUT /api/students/:id (protected)
 const updateStudent = async (req, res) => {
   try {
     const id = req.params.id;
 
+    // return 400 early instead of Mongoose CastError
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
@@ -113,7 +119,16 @@ const updateStudent = async (req, res) => {
       });
     }
 
-    const updatedStudent = await Student.findByIdAndUpdate(id, req.body, {
+    // whitelist fields so clients cannot overwrite protected fields like image
+    const updates = {};
+    for (const field of ALLOWED_UPDATE_FIELDS) {
+      if (req.body && req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    // return updated doc and run schema validators
+    const updatedStudent = await Student.findByIdAndUpdate(id, updates, {
       new: true,
       runValidators: true,
     });
@@ -138,12 +153,12 @@ const updateStudent = async (req, res) => {
   }
 };
 
-// 5. DELETE STUDENT
-
+// DELETE /api/students/:id (protected)
 const deleteStudent = async (req, res) => {
   try {
     const id = req.params.id;
 
+    // return 400 early instead of Mongoose CastError
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
@@ -158,6 +173,21 @@ const deleteStudent = async (req, res) => {
         success: false,
         message: "Student not found",
       });
+    }
+
+    // remove stored student image from uploads/ if it exists
+    if (deletedStudent.image) {
+      const uploadsDir = path.resolve("uploads");
+      const imagePath = path.resolve(deletedStudent.image);
+
+      // stay inside uploads/ so crafted paths cannot unlink other files
+      if (imagePath.startsWith(uploadsDir + path.sep)) {
+        fs.unlink(imagePath, (err) => {
+          if (err && err.code !== "ENOENT") {
+            console.error("File cleanup failed:", err.message);
+          }
+        });
+      }
     }
 
     res.status(200).json({

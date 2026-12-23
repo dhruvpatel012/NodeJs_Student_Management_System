@@ -11,6 +11,7 @@ const adminSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
+      // normalize email casing for unique checks
       unique: true,
       lowercase: true,
       trim: true,
@@ -20,6 +21,7 @@ const adminSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 6,
+      // hide password hash from default queries
       select: false,
     },
 

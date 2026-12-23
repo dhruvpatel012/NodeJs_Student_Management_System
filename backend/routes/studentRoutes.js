@@ -2,6 +2,7 @@ const express = require("express");
 
 const router = express.Router();
 
+const protect = require("../middleware/authMiddleware");
 const upload = require("../config/multer");
 
 const {
@@ -12,20 +13,23 @@ const {
   deleteStudent,
 } = require("../controllers/studentController");
 
-// CREATE STUDENT WITH IMAGE
-//upload.single("image") =>This means that the API will accept a single image file.Here, "image" is the name of the file field sent from Postman or React.If you use photo as the field name in Postman, you must also use upload.single("photo") here.
+// run auth before Multer so unauthenticated uploads never hit disk
+router.use(protect);
+
+// POST /api/students (protected)
+// parse multipart form and "image" file first
 router.post("/", upload.single("image"), createStudent);
 
-// GET ALL STUDENTS
+// GET /api/students (protected)
 router.get("/", getAllStudents);
 
-// GET SINGLE STUDENT
+// GET /api/students/:id (protected)
 router.get("/:id", getSingleStudent);
 
-// UPDATE STUDENT
+// PUT /api/students/:id (protected)
 router.put("/:id", updateStudent);
 
-// DELETE STUDENT
+// DELETE /api/students/:id (protected)
 router.delete("/:id", deleteStudent);
 
 module.exports = router;
