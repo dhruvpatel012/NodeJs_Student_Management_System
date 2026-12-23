@@ -4,6 +4,9 @@ const connectDB = require("./config/db");
 
 // Import Student Routes
 const studentRoutes = require("./routes/studentRoutes");
+
+//  Import Admin Routes
+const adminRoutes = require("./routes/adminRoutes");
 // Load Environment Variables
 dotenv.config();
 
@@ -18,6 +21,8 @@ app.use("/uploads", express.static("uploads"));
 // Student API Routes
 app.use("/api/students", studentRoutes);
 
+app.use("/api/admin", adminRoutes);
+
 // Home Route
 app.get("/", (req, res) => {
   res.send("Student Management System API Running");
@@ -25,13 +30,17 @@ app.get("/", (req, res) => {
 
 // Start Server
 const startServer = async () => {
-  await connectDB();
+  try {
+    await connectDB();
 
-  const PORT = process.env.PORT || 5000;
+    app.listen(process.env.PORT || 5000, () => {
+      console.log(`Server running on port ${process.env.PORT || 5000}`);
+    });
+  } catch (error) {
+    console.log("Server startup failed:", error.message);
 
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
+    process.exit(1);
+  }
 };
 
 startServer();
