@@ -1,6 +1,6 @@
 # Student Management System REST API
 
-A backend REST API to manage student records, with secure admin authentication and profile image upload.
+A secure, database-backed REST API for managing student enrollments, course details, fees, and profile images—built to replace error-prone manual tracking with a reliable Node.js, Express, and MongoDB backend protected by JWT authentication.
 
 ## Features
 - Admin login with JWT and bcrypt password hashing
